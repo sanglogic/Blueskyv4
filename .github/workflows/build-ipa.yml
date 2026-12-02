@@ -2,16 +2,20 @@ name: Build BLUESKYV4 IPA
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+
+concurrency:
+  group: build-ipa-macos
+  cancel-in-progress: true
 
 jobs:
   build-ipa:
     runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Compile Swift menu for iOS ARM64
         run: |
