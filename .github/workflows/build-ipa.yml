@@ -1,0 +1,42 @@
+name: Build BLUESKYV4 IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile Swift menu for iOS ARM64
+        run: |
+          set -e
+          mkdir -p ungdung.app/Frameworks
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          swiftc \
+            -target arm64-apple-ios15.0 \
+            -sdk "$SDK_PATH" \
+            -emit-library \
+            -Xlinker -install_name -Xlinker @rpath/BlueskyV4Menu.dylib \
+            ios-app/BlueskyV4MenuViewController.swift \
+            -o ungdung.app/Frameworks/BlueskyV4Menu.dylib
+
+      - name: Package Payload into BlueskyV4.ipa
+        run: |
+          set -e
+          mkdir -p dist/Payload
+          cp -R ungdung.app dist/Payload/
+          cd dist
+          zip -r -y BlueskyV4.ipa Payload
+
+      - name: Upload BlueskyV4.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlueskyV4-IPA
+          path: dist/BlueskyV4.ipa
+          if-no-files-found: error

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLUESKYV4 - Menu Them Key</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 16px; background: #070912; color: #f1f5f9; }
+    .panel { max-width: 760px; margin: auto; background: #0d1222; border: 2px solid #00f2fe; border-radius: 20px; padding: 18px; box-shadow: 0 0 24px rgba(0,242,254,0.25); }
+    .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .brand { font-size: 22px; font-weight: 900; color: #00f2fe; }
+    .ad { color: #ff2a85; font-size: 13px; font-weight: 700; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .tab-btn { padding: 10px; border-radius: 12px; border: 1px solid #1e293b; background: #141b33; color: #cbd5e1; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: #00f2fe; color: #050811; border-color: #00f2fe; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; margin-bottom: 6px; color: #94a3b8; }
+    input, select { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid #263354; background: #12192e; color: #fff; }
+    .submit-btn { width: 100%; padding: 12px; border: none; border-radius: 12px; background: linear-gradient(90deg, #00f2fe, #ff2a85); color: #050811; font-weight: 900; cursor: pointer; }
+    .msg { margin-top: 10px; font-size: 13px; min-height: 18px; }
+    .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .sub-btn { padding: 9px; border-radius: 10px; border: 1px solid #263354; background: #12192e; color: #e2e8f0; font-weight: 700; cursor: pointer; }
+    .sub-btn.active { border-color: #ff2a85; color: #ff2a85; }
+    .key-card { border: 1px solid #243052; background: #10172b; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .act-btn { padding: 7px 11px; border-radius: 9px; border: none; font-weight: 700; cursor: pointer; }
+    .btn-pause { background: #facc15; color: #111; }
+    .btn-active { background: #22c55e; color: #111; }
+    .btn-ban { background: #ef4444; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="head">
+      <div class="brand">BLUESKYV4</div>
+      <div class="ad">ad:@ngottansang011</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabAddBtn" onclick="switchMainTab('add')">1. Tab Them Key</button>
+      <button class="tab-btn" id="tabViewBtn" onclick="switchMainTab('view')">2. Tab Xem Cac Key</button>
+    </div>
+
+    <div id="addSection">
+      <div class="field">
+        <label>1. Add key (chong trung key da them)</label>
+        <input id="keyInput" type="text" placeholder="Nhap ten key moi..." />
+      </div>
+      <div class="field">
+        <label>2. Thiet bi toi da su dung key</label>
+        <select id="maxDeviceInput">
+          <option value="1">1 thiet bi</option>
+          <option value="2">2 thiet bi</option>
+          <option value="3">3 thiet bi</option>
+          <option value="1000">1000 thiet bi</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>3. Thoi gian key</label>
+        <select id="durationInput">
+          <option value="1d">1 ngay</option>
+          <option value="7d">7 ngay</option>
+          <option value="30d">30 ngay</option>
+          <option value="1y">1 nam</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>3b. Mat khau xac thuc (bat buoc nhap dung)</label>
+        <input id="adminPassInput" type="password" placeholder="Nhap mat khau..." />
+      </div>
+      <button class="submit-btn" onclick="addNewKey()">4. Xac nhan them key moi</button>
+      <div class="msg" id="addMsg"></div>
+    </div>
+
+    <div id="viewSection" style="display:none;">
+      <div class="sub-tabs">
+        <button class="sub-btn active" id="subActive" onclick="switchSubTab('active')">Key hoat dong</button>
+        <button class="sub-btn" id="subPaused" onclick="switchSubTab('paused')">Key ngung</button>
+        <button class="sub-btn" id="subBanned" onclick="switchSubTab('banned')">Key chan</button>
+      </div>
+      <div id="keyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASS = "0912676197ngat";
+    const STORAGE_KEY = "BLUESKYV4_KEYS_V1";
+    let currentSub = "active";
+
+    function loadKeys() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveKeys(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+    function durationToMs(code) {
+      const day = 86400000;
+      if (code === "1d") return day;
+      if (code === "7d") return 7 * day;
+      if (code === "30d") return 30 * day;
+      if (code === "1y") return 365 * day;
+      return day;
+    }
+
+    function switchMainTab(tab) {
+      document.getElementById("addSection").style.display = tab === "add" ? "block" : "none";
+      document.getElementById("viewSection").style.display = tab === "view" ? "block" : "none";
+      document.getElementById("tabAddBtn").classList.toggle("active", tab === "add");
+      document.getElementById("tabViewBtn").classList.toggle("active", tab === "view");
+      if (tab === "view") renderKeys();
+    }
+
+    function switchSubTab(sub) {
+      currentSub = sub;
+      document.getElementById("subActive").classList.toggle("active", sub === "active");
+      document.getElementById("subPaused").classList.toggle("active", sub === "paused");
+      document.getElementById("subBanned").classList.toggle("active", sub === "banned");
+      renderKeys();
+    }
+
+    function addNewKey() {
+      const keyVal = document.getElementById("keyInput").value.trim();
+      const maxDev = Number(document.getElementById("maxDeviceInput").value);
+      const dur = document.getElementById("durationInput").value;
+      const passVal = document.getElementById("adminPassInput").value;
+      const msgEl = document.getElementById("addMsg");
+
+      if (passVal !== ADMIN_PASS) {
+        msgEl.style.color = "#ef4444";
+        msgEl.textContent = "Loi: Mat khau khong dung!";
+        return;
+      }
+      if (!keyVal) {
+        msgEl.style.color = "#ef4444";
+        msgEl.textContent = "Loi: Vui long nhap key!";
+        return;
+      }
+
+      const list = loadKeys();
+      if (list.some(item => item.key.toLowerCase() === keyVal.toLowerCase())) {
+        msgEl.style.color = "#ef4444";
+        msgEl.textContent = "Loi: Key nay bi trung khop voi key da add!";
+        return;
+      }
+
+      list.push({
+        key: keyVal,
+        maxDevices: maxDev,
+        devices: [],
+        remainingMs: durationToMs(dur),
+        lastTick: Date.now(),
+        status: "active"
+      });
+      saveKeys(list);
+      document.getElementById("keyInput").value = "";
+      msgEl.style.color = "#22c55e";
+      msgEl.textContent = "Da them key moi thanh cong!";
+    }
+
+    function syncElapsed(list) {
+      const now = Date.now();
+      return list.map(item => {
+        if (item.status === "active") {
+          const delta = Math.max(0, now - (item.lastTick || now));
+          item.remainingMs = Math.max(0, (item.remainingMs || 0) - delta);
+        }
+        item.lastTick = now;
+        return item;
+      });
+    }
+
+    function formatRemaining(ms) {
+      if (ms <= 0) return "Het han";
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${d}d ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    }
+
+    function setKeyStatus(keyName, nextStatus) {
+      let list = syncElapsed(loadKeys());
+      list = list.map(item => {
+        if (item.key !== keyName) return item;
+        if (item.status === "banned") return item;
+        item.status = nextStatus;
+        item.lastTick = Date.now();
+        return item;
+      });
+      saveKeys(list);
+      renderKeys();
+    }
+
+    function renderKeys() {
+      const list = syncElapsed(loadKeys());
+      saveKeys(list);
+      const container = document.getElementById("keyList");
+      const filtered = list.filter(i => i.status === currentSub);
+      if (filtered.length === 0) {
+        container.innerHTML = "<div style='color:#94a3b8;'>Khong co key nao trong muc nay.</div>";
+        return;
+      }
+      container.innerHTML = filtered.map(item => {
+        const devText = item.devices && item.devices.length ? item.devices.join(", ") : "Chua co thiet bi";
+        const buttons = item.status === "banned"
+          ? "<span style='color:#ef4444;font-weight:700;'>Key da bi chan vinh vien</span>"
+          : `
+            <button class="act-btn btn-pause" onclick="setKeyStatus('${item.key.replace(/'/g,"")}','paused')">Ngung key</button>
+            <button class="act-btn btn-active" onclick="setKeyStatus('${item.key.replace(/'/g,"")}','active')">Hoat dong key</button>
+            <button class="act-btn btn-ban" onclick="setKeyStatus('${item.key.replace(/'/g,"")}','banned')">Chan key</button>
+          `;
+        return `
+          <div class="key-card">
+            <div><strong>Key:</strong> ${item.key}</div>
+            <div><strong>Thiet bi dang su dung:</strong> ${devText} (${(item.devices||[]).length}/${item.maxDevices})</div>
+            <div><strong>Thoi gian con lai:</strong> ${formatRemaining(item.remainingMs)}</div>
+            <div class="actions">${buttons}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    setInterval(() => {
+      if (document.getElementById("viewSection").style.display === "block") {
+        renderKeys();
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
